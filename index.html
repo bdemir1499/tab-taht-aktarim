@@ -47,10 +47,10 @@
     
     <div style="display: flex; flex-direction: column; gap: 8px;">
         <div style="display: flex; gap: 8px;">
-            <input type="text" id="connect-input" maxlength="5" placeholder="Oda Kodu" style="padding: 8px; border-radius: 6px; border: none; width: 100px; font-weight: bold; text-align: center; outline: none;">
+            <input type="text" autocomplete="off" id="connect-input" maxlength="5" placeholder="Oda Kodu" style="padding: 8px; border-radius: 6px; border: none; width: 100px; font-weight: bold; text-align: center; outline: none;">
             <button id="connect-btn" style="padding: 8px 15px; border-radius: 6px; border: none; background: #00ffcc; color: #000; font-weight: bold; cursor: pointer; flex-grow: 1;">Bağlan</button>
         </div>
-        <input type="password" id="session-pass-input" placeholder="Ders Şifresi Belirle..." style="padding: 8px; border-radius: 6px; border: none; width: 100%; box-sizing: border-box; font-weight: bold; text-align: center; outline: none; font-family: 'Fredoka', sans-serif;">
+        <input type="password" autocomplete="new-password" id="session-pass-input" placeholder="Ders Şifresi Belirle..." style="padding: 8px; border-radius: 6px; border: none; width: 100%; box-sizing: border-box; font-weight: bold; text-align: center; outline: none; font-family: 'Fredoka', sans-serif;">
     </div>
     
     <div id="connection-status" style="font-size: 13px; margin-top: 10px; color: #ffeb3b; text-align: center; font-weight: 600;">Bağlantı Bekleniyor...</div>
