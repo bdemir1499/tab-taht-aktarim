@@ -2858,7 +2858,7 @@ oyunlarButton.addEventListener('click', (e) => {
                     if (isScrolling) return;
                     ae.preventDefault();
                     ae.stopPropagation();
-                    window.open(oyun.link, '_blank');
+                    window.open(oyun.link, '_blank', 'noopener,noreferrer');
 
                     // Kapatma işlemi
                     oyunlarOptions.classList.add('hidden');
@@ -5614,60 +5614,41 @@ let myPeer = null;
 let myConnection = null;
 let isConnected = false;
 
-// --- 1. AĞ AYARLARI VE KOD ÜRETİCİ ---
+// --- 1. AĞ AYARLARI VE KRİPTOGRAFİK KOD ÜRETİCİ ---
+function getCryptoRandomInt(max) {
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / max) * max;
+        let val;
+        do { window.crypto.getRandomValues(arr); val = arr[0]; } while (val >= limit);
+        return val % max;
+    }
+    return Math.floor(Math.random() * max);
+}
+
 const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
 let myRoomCode = '';
 for (let i = 0; i < 5; i++) {
-    myRoomCode += chars.charAt(Math.floor(Math.random() * chars.length));
+    myRoomCode += chars.charAt(getCryptoRandomInt(chars.length));
 }
 const isTablet = window.location.href.includes("tablet");
+if (!isTablet) {
+    window.sessionPassword = (1000 + getCryptoRandomInt(9000)).toString();
+}
 
-// --- 2. PEERJS BAŞLANGIÇ VE CİHAZ MODU AYARI ---
-// --- 2. PEERJS BAŞLANGIÇ (ASKERİ DÜZEY YEREL AĞ KİLİDİ) ---
-
-// 🚨 SİHİRLİ DOKUNUŞ: Tarayıcının dış dünyaya (internete) çıkış yollarını kesiyoruz!
-// iceServers dizisi boş bırakıldığı için sistem NAT/Güvenlik duvarını aşamaz.
-// Kötü niyetli biri şifreyi bilse bile fiziksel olarak uzaktan veri gönderemez!
+// --- 2. PEERJS İSTEĞE BAĞLI (OPT-IN) BAŞLATICI ---
 const askeriKalkan = {
     config: {
-        'iceServers': [] // İnternet kapıları mühürlendi. Sadece LocalHost (Aynı Wi-Fi) çalışır.
+        'iceServers': [] // Yalnızca yerel ağ (TURN röle kapalı)
     }
 };
 
-if (isTablet) {
-    myPeer = new Peer(askeriKalkan);
-    myPeer.on('open', (id) => { console.log("Tablet Peer Hazır. Kimliğim:", id); });
-    myPeer.on('error', (err) => { alert("Tablet Bağlantı Hatası: " + err); });
-} else {
-    myPeer = new Peer(myRoomCode, askeriKalkan);
-    window.sessionPassword = Math.floor(1000 + Math.random() * 9000).toString();
-    
-    // Geçici olarak ekrana yükleniyor yazalım ki uygulamanın çökmediğini görelim
-    const idSaha = document.getElementById('my-peer-id');
-    const pinSaha = document.getElementById('my-pin-code');
-    if (idSaha) idSaha.innerText = "Bağlanıyor...";
-    if (pinSaha) pinSaha.innerText = "...";
-
-    myPeer.on('open', (id) => {
-        console.log("Tahta Peer Hazır. Oda Kodu:", id);
-        if (idSaha) idSaha.innerText = id;
-        if (pinSaha) pinSaha.innerText = window.sessionPassword;
-    });
-    
-    myPeer.on('error', (err) => { 
-        if (idSaha) idSaha.innerText = "Sunucu Hatası!"; 
-        alert("Ücretsiz Sunucuya (PeerJS) şu an ulaşılamıyor. Lütfen sayfayı 1 dakika sonra yenileyin. Hata: " + err.type); 
-    });
-}
-// --- 3. BAĞLANTI İSTEK DİNLEYİCİSİ (KAPI ZİLİ) ---
-myPeer.on('connection', function (conn) {
-    // 🚨 KRİTİK GÜVENLİK YAMASI: ŞİFRE (PIN) KONTROLÜ ZORUNLULUĞU VE KABA KUVVET (BRUTE-FORCE) KORUMASI 🚨
+function handleIncomingPeerConnection(conn) {
     if (!window.bannedPeers) window.bannedPeers = {};
     if (!window.failedAttempts) window.failedAttempts = {};
 
     const peerId = conn.peer;
 
-    // Eğer IP/Cihaz engelliyse süresinin dolup dolmadığına bak (5 dakika)
     if (window.bannedPeers[peerId]) {
         if (Date.now() - window.bannedPeers[peerId] < 5 * 60 * 1000) {
             console.warn(`🔒 Güvenlik İhlali: ${peerId} engelli! Deneme reddedildi.`);
@@ -5681,22 +5662,18 @@ myPeer.on('connection', function (conn) {
 
     if (!conn.metadata || conn.metadata.password !== window.sessionPassword) {
         console.warn("🔒 Güvenlik İhlali: Hatalı şifre denemesi reddedildi!", conn.peer);
-        
+
         window.failedAttempts[peerId] = (window.failedAttempts[peerId] || 0) + 1;
         if (window.failedAttempts[peerId] >= 3) {
             window.bannedPeers[peerId] = Date.now();
             console.warn(`🔒 Güvenlik İhlali: ${peerId} 3 hatalı deneme yaptı. 5 DAKİKA ENGELLENDİ!`);
         }
 
-        // Karşı tarafa hemen red gönderip bağlantıyı kopartıyoruz
         setTimeout(() => conn.close(), 500);
-        return; // Modal penceresini bile gösterme (Öğretmeni rahatsız etme)
+        return;
     }
 
-    // Doğru girdiyse eski hataları sıfırla
     delete window.failedAttempts[peerId];
-
-
     console.log("Bir cihaz bağlanmak istiyor (Şifre Doğrulandı):", conn.peer);
 
     const requestModal = document.getElementById('conn-request-modal');
@@ -5715,7 +5692,7 @@ myPeer.on('connection', function (conn) {
 
                 const baglantiHazir = () => {
                     isConnected = true;
-                    window.isConnected = true; 
+                    window.isConnected = true;
                     window.baglantiOnaylandi = true;
 
                     const statusEl = document.getElementById('connection-status');
@@ -5731,8 +5708,6 @@ myPeer.on('connection', function (conn) {
                     setupConnectionEvents();
                     console.log("Cihaz başarıyla bağlandı:", conn.peer);
 
-                    // 🚨 KESİN ÇÖZÜM: PC bağlantıyı onayladığı an, dinlemeye başlar başlamaz tabletten 
-                    // "Ekran durumunu" zorla talep eder. Böylece kayıp mesajlar tamamen önlenir!
                     setTimeout(() => {
                         if (typeof window.sendNetworkData === 'function') {
                             window.sendNetworkData({ type: 'pc_hazir_durum_talep_et' });
@@ -5759,27 +5734,75 @@ myPeer.on('connection', function (conn) {
             requestModal.style.display = 'none';
         };
     }
-});
+}
 
-// 4. Sistem sunucuya başarıyla bağlandığında kodumuzu HTML panele yazdır
-myPeer.on('open', function (id) {
+window._peerOpenCallbacks = [];
+window.initPeerSession = function (asClient = false, onOpenCallback = null) {
+    if (typeof onOpenCallback === 'function') {
+        if (myPeer && !myPeer.destroyed && myPeer.open) {
+            onOpenCallback(myPeer.id);
+            return myPeer;
+        }
+        window._peerOpenCallbacks.push(onOpenCallback);
+    }
+    if (myPeer && !myPeer.destroyed) return myPeer;
+
+    const startPeerBtn = document.getElementById('btn-start-peer');
+    const peerInfoBox = document.getElementById('peer-room-info');
     const idSaha = document.getElementById('my-peer-id');
     const pinSaha = document.getElementById('my-pin-code');
+    const statusEl = document.getElementById('connection-status');
 
-    if (!isTablet) {
-        if (idSaha) idSaha.innerText = id;
-        if (pinSaha) pinSaha.innerText = window.sessionPassword;
+    if (asClient || isTablet) {
+        myPeer = new Peer(askeriKalkan);
+        myPeer.on('open', (id) => {
+            console.log("Tablet Peer Hazır. Kimliğim:", id);
+            window._peerOpenCallbacks.splice(0).forEach(fn => { try { fn(id); } catch (e) {} });
+        });
+        myPeer.on('error', (err) => {
+            console.warn("Tablet Bağlantı Hatası:", err);
+            if (statusEl) statusEl.innerText = "Bağlantı Hatası!";
+        });
     } else {
-        const panel = document.getElementById('network-panel');
-        if (panel) {
-            const kodDiv = document.getElementById('my-peer-id')?.parentElement;
-            if (kodDiv) kodDiv.style.display = 'none';
-        }
-    }
-});
+        if (startPeerBtn) startPeerBtn.style.display = 'none';
+        if (peerInfoBox) peerInfoBox.style.display = 'block';
+        if (idSaha) idSaha.innerText = "Bağlanıyor...";
+        if (pinSaha) pinSaha.innerText = "...";
+        if (statusEl) statusEl.innerText = "Sunucuya Bağlanıyor...";
 
-// 5. TABLET ROLÜ: Bağlanma butonu (GÜNCEL VERSİYON)
+        myPeer = new Peer(myRoomCode, askeriKalkan);
+        myPeer.on('open', (id) => {
+            console.log("Tahta Peer Hazır. Oda Kodu:", id);
+            if (idSaha) idSaha.innerText = id;
+            if (pinSaha) pinSaha.innerText = window.sessionPassword;
+            if (statusEl) statusEl.innerText = "Bağlantı Bekleniyor...";
+            window._peerOpenCallbacks.splice(0).forEach(fn => { try { fn(id); } catch (e) {} });
+        });
+        myPeer.on('error', (err) => {
+            if (idSaha) idSaha.innerText = "Sunucu Hatası!";
+            if (startPeerBtn) startPeerBtn.style.display = 'block';
+            console.warn("PeerJS Hatası:", err && err.type);
+        });
+    }
+
+    myPeer.on('connection', handleIncomingPeerConnection);
+    return myPeer;
+};
+
+// 5. TABLET / TAHTA EŞLEŞTİRME BUTONLARI
 document.addEventListener('DOMContentLoaded', () => {
+    const startPeerBtn = document.getElementById('btn-start-peer');
+    const peerInfoBox = document.getElementById('peer-room-info');
+    if (isTablet) {
+        if (startPeerBtn) startPeerBtn.style.display = 'none';
+        if (peerInfoBox) peerInfoBox.style.display = 'none';
+    } else if (startPeerBtn) {
+        startPeerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.initPeerSession(false);
+        });
+    }
+
     const connectBtn = document.getElementById('connect-btn');
     if (connectBtn) {
         connectBtn.addEventListener('click', () => {
@@ -5787,48 +5810,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const passwordInput = document.getElementById('session-pass-input').value.trim();
 
             if (targetCode.length === 5 && passwordInput.length > 0) {
-                if (!myPeer || myPeer.destroyed) {
-                    alert("Ağ bağlantısı henüz kurulmadı, lütfen 2 saniye bekleyip tekrar dene.");
-                    return;
-                }
-
                 window.sessionPassword = passwordInput;
                 document.getElementById('connection-status').innerText = "Bağlanıyor ⏳";
 
-                // Bağlantıyı başlat (Şifreyi kriptografik metadata olarak gönderiyoruz)
-                myConnection = myPeer.connect(targetCode, {
-                    metadata: { password: window.sessionPassword }
-                });
+                const startConnect = () => {
+                    myConnection = myPeer.connect(targetCode, {
+                        metadata: { password: window.sessionPassword }
+                    });
 
-                // --- BAĞLANTIYI GARANTİLEMEK İÇİN İKİLİ KONTROL ---
-                // --- BAĞLANTIYI GARANTİLEMEK İÇİN İKİLİ KONTROL ---
-                myConnection.on('open', () => {
-                    console.log("Tablet: Connection Open tetiklendi!");
-                    isConnected = true;
-                    window.isConnected = true; 
-                    window.baglantiOnaylandi = true;
-                    document.getElementById('connection-status').innerText = "BAĞLANDI 🟢";
-                    document.getElementById('connection-status').style.color = "#00ffcc";
+                    myConnection.on('open', () => {
+                        console.log("Tablet: Connection Open tetiklendi!");
+                        isConnected = true;
+                        window.isConnected = true;
+                        window.baglantiOnaylandi = true;
+                        document.getElementById('connection-status').innerText = "BAĞLANDI 🟢";
+                        document.getElementById('connection-status').style.color = "#00ffcc";
 
-                    // Tablet arayüzünü temizle
-                    document.getElementById('connect-input').style.display = "none";
-                    document.getElementById('connect-btn').style.display = "none";
+                        document.getElementById('connect-input').style.display = "none";
+                        document.getElementById('connect-btn').style.display = "none";
 
-                    // 🚨 YENİ: Bağlantı kurulunca oda/şifre panelini otomatik küçült 🚨
-                    if (typeof window.kucultPanel === 'function') {
-                        window.kucultPanel();
-                    }
+                        if (typeof window.kucultPanel === 'function') {
+                            window.kucultPanel();
+                        }
 
-                    setupConnectionEvents();
-                });
+                        setupConnectionEvents();
+                    });
+                };
+
+                if (!myPeer || myPeer.destroyed || !myPeer.open) {
+                    window.initPeerSession(true, startConnect);
+                } else {
+                    startConnect();
+                }
             } else {
                 alert("Lütfen 5 haneli Oda Kodunu ve Tahta Şifresini eksiksiz girin.");
             }
         });
     }
 });
-
-
 
 function setupConnectionEvents() {
     if (!myConnection) return;
@@ -6335,7 +6354,7 @@ if (!data || !data.type) return;
             pcZirhi.innerHTML = `
                 /* PC ekranını kilitleyen ne kadar pencere/panel varsa KÖKÜNDEN yok eder */
                 #language-overlay, .language-overlay,
-                #disclaimer-modal, .disclaimer-modal,
+                #disclaimer-modal:not(.kvkk-manual-open), .disclaimer-modal:not(.kvkk-manual-open),
                 #footer-container, .footer-container,
                 #install-popup, .install-popup,
                 #network-panel, .network-panel,
@@ -6732,8 +6751,8 @@ if (!data || !data.type) return;
         if (data.type === 'acilis_penceresini_kapat') {
             const acilisPenceresi = document.getElementById('disclaimer-modal');
             if (acilisPenceresi) {
-                // Sadece gizlemekle kalma, HTML'den tamamen kazı!
-                acilisPenceresi.remove();
+                acilisPenceresi.classList.remove('kvkk-manual-open');
+                acilisPenceresi.style.display = 'none';
             }
 
             // Eğer isminde farklılık varsa diye tüm uyarı pencerelerini gizle
@@ -6743,7 +6762,7 @@ if (!data || !data.type) return;
 
             // Zırh: PC arka planda yeniden açmaya çalışmasın diye CSS ile mühürle
             const mühür = document.createElement('style');
-            mühür.innerHTML = '#disclaimer-modal, .disclaimer-modal { display: none !important; opacity: 0 !important; pointer-events: none !important; z-index: -9999 !important; }';
+            mühür.innerHTML = '#disclaimer-modal:not(.kvkk-manual-open), .disclaimer-modal:not(.kvkk-manual-open) { display: none !important; opacity: 0 !important; pointer-events: none !important; z-index: -9999 !important; }';
             document.head.appendChild(mühür);
 
             console.log("PC: Açılış penceresi KÖKÜNDEN silindi ve mühürlendi.");

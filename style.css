@@ -1128,3 +1128,23 @@ canvas {
     background: #89b4fa !important; /* Yeni temanın pastel mavisi */
     border-radius: 10px !important;
 }
+
+#btn-kvkk {
+    position: fixed;
+    bottom: 10px;
+    right: 112px;
+    background-color: #0d0d2b;
+    color: #00ffcc;
+    border: 1px solid #00ffcc;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+    z-index: 9000;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+    font-family: sans-serif !important;
+    text-transform: uppercase;
+}
+#btn-kvkk:hover { background-color: #00ffcc; color: #0d0d2b; }
+#disclaimer-modal.kvkk-manual-open { display: flex !important; opacity: 1 !important; pointer-events: auto !important; z-index: 9999999 !important; }

@@ -6,9 +6,13 @@
     
     <title>GEOMETRI ARAC SETI-tab-taht-aktarim</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/fredoka-400.ttf') format('truetype'); }
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/fredoka-600.ttf') format('truetype'); }
+        @font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/fredoka-700.ttf') format('truetype'); }
+    </style>
 
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=5">
     <link rel="stylesheet" href="ruler.css">
     <link rel="stylesheet" href="gonye.css">
     <link rel="stylesheet" href="aciolcer.css">
@@ -40,10 +44,11 @@
 <div id="network-panel" style="position: fixed; bottom: 30px; right: 15px; background: rgba(13, 13, 43, 0.9); color: white; padding: 15px; border-radius: 12px; z-index: 40000; font-family: 'Fredoka', sans-serif; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 2px solid #00ffcc; transition: all 0.3s ease;">
     <div id="network-close-btn" style="position: absolute; top: 5px; right: 10px; cursor: pointer; font-size: 16px; color: #ff4444; font-weight: bold;">✕</div>
 
-    <div style="font-size: 14px; margin-bottom: 10px; color: #fff;">
-    Oda Kodun: <span id="my-peer-id" style="color: #00ffcc; font-weight: bold; font-size: 20px; letter-spacing: 2px;">...</span><br>
-    Tahta Şifresi: <span id="my-pin-code" style="color: #ff00ff; font-weight: bold; font-size: 20px; letter-spacing: 2px;">...</span>
-</div>
+    <button id="btn-start-peer" type="button" style="width: 100%; margin-bottom: 10px; padding: 9px 12px; border-radius: 8px; border: 1.5px solid #00ffcc; background: linear-gradient(135deg, #00897B, #00695C); color: #ffffff; font-weight: bold; cursor: pointer; font-size: 13px;">📡 Eşleştirmeyi Başlat</button>
+    <div id="peer-room-info" style="display: none; font-size: 14px; margin-bottom: 10px; color: #fff;">
+        Oda Kodun: <span id="my-peer-id" style="color: #00ffcc; font-weight: bold; font-size: 20px; letter-spacing: 2px;">...</span><br>
+        Tahta Şifresi: <span id="my-pin-code" style="color: #ff00ff; font-weight: bold; font-size: 20px; letter-spacing: 2px;">...</span>
+    </div>
     
     <div style="display: flex; flex-direction: column; gap: 8px;">
         <div style="display: flex; gap: 8px;">
@@ -53,7 +58,7 @@
         <input type="password" autocomplete="new-password" id="session-pass-input" placeholder="Ders Şifresi Belirle..." style="padding: 8px; border-radius: 6px; border: none; width: 100%; box-sizing: border-box; font-weight: bold; text-align: center; outline: none; font-family: 'Fredoka', sans-serif;">
     </div>
     
-    <div id="connection-status" style="font-size: 13px; margin-top: 10px; color: #ffeb3b; text-align: center; font-weight: 600;">Bağlantı Bekleniyor...</div>
+    <div id="connection-status" style="font-size: 13px; margin-top: 10px; color: #ffeb3b; text-align: center; font-weight: 600;">Bağlantı Kapalı (İsteğe Bağlı)</div>
 </div>
     
 <script>
@@ -259,6 +264,7 @@
         </div> 
     </div> 
     
+    <button id="btn-kvkk" type="button" title="KVKK Aydınlatma Metni ve Gizlilik">KVKK</button>
     <button id="btn-help">Video Yardım</button>
 
     <div id="help-modal" class="help-modal hidden">
@@ -294,38 +300,36 @@
     </div>
 </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>    
+    <script src="vendor/three.min.js"></script>
+    <script src="peerjs.min.js"></script>    
     <script src="pdf.min.js"></script>
     <script src="ruler.js?v=377"></script>
     <script src="gonye.js?v=377"></script>
     <script src="aciolcer.js?v=377"></script>
     <script src="pergel.js?v=377"></script>
-    <script src="app.js?v=382" defer></script>
+    <script src="app.js?v=385" defer></script>
     <script src="cokgen.js?v=377" defer></script>
     <script src="oyunlar.js?v=377"></script>
     <script src="shape3d_fold.js?v=377"></script>
 
 <div id="footer-container" style="position: fixed; bottom: 10px; left: 0; width: 100%; text-align: center; z-index: 999999; font-family: sans-serif; pointer-events: auto; background: rgba(0,0,0,0.5); padding: 5px 0;">
     
-    <div id="kvkk-bilgi" style="font-size: 11px; color: #888; opacity: 0.9; margin-bottom: 5px;">
-        Bu uygulama hiçbir kişisel veri toplamaz ve dosyalarınızı sunuculara yüklemez.
-    </div>
+    <div id="kvkk-bilgi" style="font-size: 11px; color: #888; opacity: 0.9; margin-bottom: 5px;">Dosyalarınız ve çizimleriniz sunuculara yüklenmez; yalnızca cihazınızda işlenir. Çerez, analitik ve harici CDN kullanılmaz.<br>Tablet - Tahta eşleştirmesi isteğe bağlıdır ve yalnızca siz başlattığınızda aktif olur.</div>
 
-    <a href="#" id="open-disclaimer" style="color:#00ffcc; font-size:14px; text-decoration: underline; font-weight: bold; cursor:pointer; display: block;">
-        ⚠️ Yasal Uyarı ve Sorumluluk Reddi
-    </a>
+    <a href="#" id="open-disclaimer" style="color:#00ffcc; font-size:14px; text-decoration: underline; font-weight: bold; cursor:pointer; display: block;">🛡️ KVKK Aydınlatma Metni ve Yasal Uyarı</a>
 </div>
 
 <div id="disclaimer-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999999; justify-content:center; align-items:center;">
-    <div style="background:white; padding:25px; max-width:600px; width: 90%; border-radius:15px; color:black; overflow-y:auto; max-height:80%; box-shadow: 0 0 20px rgba(0,0,0,0.5);">
-        <h3 style="margin-top:0;">⚠️ Yasal Uyarı ve Sorumluluk Reddi</h3>
-        <p style="font-size:14px; line-height:1.6; text-align: left;">
-            <strong>Eğitim Amaçlıdır:</strong> Bu yazılım, yalnızca sınıf içi eğitim faaliyetlerini desteklemek amacıyla tasarlanmıştır. Yazılımın amacı dışında kullanımı yasaktır ve kullanıcı sorumluluğundadır.<br><br>
-            <strong>Sorumluluk Reddi:</strong> Bu yazılım "olduğu gibi" sunulmuştur. Geliştirici, yazılımın kullanımından kaynaklanan veya kullanım amacı dışında kullanılmasıyla ortaya çıkabilecek hiçbir hukuki, cezai veya idari sorumluluğu kabul etmez. Kullanıcı, yazılımı kullanmaya başladığı andan itibaren tüm sorumluluğu üstlenmiş sayılır.<br><br>
-            <strong>Bağımsızlık:</strong> Bu proje, herhangi bir resmi kurumla organik bağ içermeyen, öğretmen tarafından geliştirilmiş kişisel bir hobi projesidir.<br><br>
-            <strong>Lisans:</strong> MIT Lisansı ile korunmaktadır.<br><br>
-            <strong>ℹ️ Disclaimer (English):</strong> This software is an independent educational tool developed voluntarily by a teacher. It is designed solely for classroom educational purposes. It does not collect, store, or upload any personal data. It is provided "as is" under the MIT License. The developer accepts no liability for misuse.
+    <div style="background:white; padding:25px; max-width:620px; width: 90%; border-radius:15px; color:black; overflow-y:auto; max-height:82%; box-shadow: 0 0 20px rgba(0,0,0,0.5);">
+        <h3 style="margin-top:0;">🛡️ KVKK Aydınlatma Metni ve Yasal Uyarı</h3>
+        <p style="font-size:13.5px; line-height:1.6; text-align: left;">
+            <strong>1. Kapsam ve Amaç:</strong> Bu yazılım, yalnızca sınıf içi eğitim faaliyetlerini desteklemek amacıyla gönüllü olarak geliştirilmiş bağımsız bir eğitim aracıdır. Üyelik, reklam, analitik veya takip çerezi içermez.<br><br>
+            <strong>2. Yerel Veri İşleme:</strong> Çizimler, yüklenen PDF/resim dosyaları ve görseller hiçbir sunucuya yüklenmez, yalnızca kendi cihazınızın geçici belleğinde işlenir.<br><br>
+            <strong>3. İsteğe Bağlı P2P Bağlantısı (KVKK Md. 9 &amp; 10):</strong><br>
+            • Web barındırma sağlayıcısı (Vercel/GitHub) gereği standart teknik erişim kayıtları (IP) oluşabilir.<br>
+            • Tablet–Tahta eşleştirmesi varsayılan olarak <strong>kapalıdır</strong>. Yalnızca kullanıcı <em>"Eşleştirmeyi Başlat"</em> veya <em>"Bağlan"</em> butonuna bastığında cihazların eşleşmesi için sinyal sunucusuna geçici bağlantı açılır; ders içerikleri doğrudan yerel ağda (P2P) şifreli aktarılır.<br><br>
+            <strong>4. İlgili Kişinin Hakları (KVKK Md. 11):</strong> 6698 sayılı KVKK'nın 11. maddesi kapsamındaki haklarınız saklıdır. Okul/kurum içi kullanımda ve harici bağlantılarda ilgili KVKK prosedürlerine uyulması kullanıcı sorumluluğundadır. (MIT Lisansı)<br><br>
+            <strong>ℹ️ Privacy &amp; Disclaimer (English):</strong> Independent volunteer educational tool under the MIT License. No analytics, tracking cookies, ads, or server-side file storage. Optional P2P pairing is disabled by default.
         </p>
         <button id="close-disclaimer" style="width:100%; padding:12px; background:#00ffcc; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">Kapat</button>
     </div>
@@ -346,17 +350,29 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // --- 1. Yasal Uyarı Modalı ---
+    const disclaimerModal = document.getElementById('disclaimer-modal');
+    const openDisclaimerModal = (e) => {
+        if (e) e.preventDefault();
+        if (!disclaimerModal) return;
+        disclaimerModal.classList.add('kvkk-manual-open');
+        disclaimerModal.style.display = 'flex';
+    };
+    const closeDisclaimerModal = () => {
+        if (!disclaimerModal) return;
+        disclaimerModal.classList.remove('kvkk-manual-open');
+        disclaimerModal.style.display = 'none';
+    };
     const openBtn = document.getElementById('open-disclaimer');
-    if(openBtn) {
-        openBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            document.getElementById('disclaimer-modal').style.display = 'flex';
+    if (openBtn) openBtn.addEventListener('click', openDisclaimerModal);
+    const kvkkBtn = document.getElementById('btn-kvkk');
+    if (kvkkBtn) kvkkBtn.addEventListener('click', openDisclaimerModal);
+    const closeBtn = document.getElementById('close-disclaimer');
+    if (closeBtn) closeBtn.addEventListener('click', closeDisclaimerModal);
+    if (disclaimerModal) {
+        disclaimerModal.addEventListener('click', (e) => {
+            if (e.target === disclaimerModal) closeDisclaimerModal();
         });
     }
-    
-    document.getElementById('close-disclaimer').addEventListener('click', () => {
-        document.getElementById('disclaimer-modal').style.display = 'none';
-    });
 
     // BAĞLANTI BUTONU GÖREVLERİ BURADAN SİLİNDİ
     // ÇÜNKÜ ARTIK BU GÖREVİ DOĞRUDAN APP.JS YAPIYOR!
